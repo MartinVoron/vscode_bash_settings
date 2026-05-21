@@ -235,8 +235,7 @@ alias gclserv='gcloud run services delete'
 
 # Alias pour les commandes Shell
 alias reload='source ~/.bashrc && echo '
-alias edit-bashrc='nano ~/.bashrc'
-alias bashrc="source ~/.bashrc"
+alias bashrc='nano ~/.bashrc'
 alias gz="curl -OL https://github.com/ejpcmac/git-z/releases/download/v0.2.4/git-z_0.2.4-1_amd64.deb && sudo apt update && sudo apt install -y ./git-z_0.2.4-1_amd64.deb"
 alias clshell="cloudshell workspace ."
 alias initcp="~/cloud_repo/p2p_starter_package/init_project.sh"
