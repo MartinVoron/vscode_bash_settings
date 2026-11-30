@@ -1,0 +1,29 @@
+{
+    "terminal.integrated.mouseWheelScrollSensitivity": 3,
+    "terminal.integrated.gpuAcceleration": "off",
+    "terminal.integrated.scrollback": 20000,
+    "terminal.integrated.persistentSessionReviveProcess": "onExit",
+
+    "editor.formatOnSave": true,
+    "editor.bracketPairColorization.enabled": true,
+    "editor.guides.bracketPairs": "active",
+    "editor.minimap.enabled": false,
+    "editor.stickyScroll.enabled": true,
+    "editor.cursorSmoothCaretAnimation": "on",
+
+    "files.autoSave": "onFocusChange",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+
+    "workbench.editor.enablePreview": false,
+    "explorer.confirmDelete": false,
+
+    "git.autofetch": true,
+    "git.confirmSync": false,
+    "git.enableSmartCommit": true,
+
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/target": true
+    }
+}

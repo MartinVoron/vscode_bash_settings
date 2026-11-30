@@ -15,6 +15,7 @@ extensions=(
   "christian-kohler.path-intellisense" # Autocomplétion intelligente des chemins de fichiers
   "mechatroner.rainbow-csv"        # Coloration syntaxique pour les fichiers CSV/Log
   "ms-ceintl.vscode-language-pack-fr" # Pack de langue français (optionnel)
+  "streetsidesoftware.code-spell-checker"
 )
 
 # Vérification de la présence de la commande code

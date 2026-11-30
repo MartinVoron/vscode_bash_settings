@@ -1,0 +1,5 @@
+mhutchie.git-graph
+usernamehw.errorlens
+ms-azuretools.vscode-docker
+tamasfe.even-better-toml
+streetsidesoftware.code-spell-checker

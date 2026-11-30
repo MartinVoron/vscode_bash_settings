@@ -1,0 +1,199 @@
+# ============================================
+# Fonctions Docker
+# ============================================
+# Fichier pour les fonctions shell.
+# Doit être sourcé depuis ~/.zshrc : source ~/.shell_functions
+export PROJECT_ID_PROD="vg1p-apps-dacdata-prd1-b9"
+export PROJECT_ID_REC="vg1np-apps-dacdata-rec1-3d"
+export ARTIFACT_REGISTRY_URL="europe-west9-docker.pkg.dev/${PROJECT_ID_PROD}/p2p-artifacts-repository"
+# Build d'une image Docker
+dockerbuild() 
+{
+    if [ -z "$1" ]; then
+        echo "Usage: docker build <nom-image>"
+        return 1
+    fi
+    if [ -z "$2" ]; then
+        echo "Usage: docker build <path-dockerfile>"
+        return 1
+    fi
+    VERSION=$(cat VERSION)
+    docker build --file "$2" -t $ARTIFACT_REGISTRY_URL/"$1":${VERSION} .
+    docker build --file "$2" -t $ARTIFACT_REGISTRY_URL/"$1":latest .
+}
+
+# Fonction de lazy-loading pour le SDK Google Cloud.
+# Elle vérifie si la commande gcloud existe. Si non, elle source les scripts
+# d'initialisation du SDK. Cela évite de ralentir chaque nouvelle ouverture de terminal.
+_ensure_gcloud() {
+    if ! command -v gcloud &> /dev/null; then
+        echo "Initializing Google Cloud SDK..."
+        source "/usr/lib/google-cloud-sdk/path.bash.inc"
+        source "/usr/lib/google-cloud-sdk/completion.bash.inc"
+        echo "Google Cloud SDK initialized."
+    fi
+}
+
+# ============================================
+# Fonctions GCloud (Asynchrones + Gestion d'erreurs)
+# ============================================
+
+# Fonction utilitaire interne pour gérer le changement et les erreurs
+_switch_project_async() {
+    local target_project="$1"
+    local env_name="$2"
+    
+    # 1. La tâche de fond
+    (
+        # On essaie de changer le projet. Si ça échoue, on envoie un message d'alerte sur le terminal actif
+        if ! (_ensure_gcloud && gcloud config set project "$target_project" >/dev/null 2>&1); then
+        # L'affichage sur /dev/tty permet de "percer" l'arrière-plan pour s'afficher à l'écran
+        printf '\n\r⚠️  \e[1;31m[Erreur]\e[0m Le changement vers le projet %s a échoué en arrière-plan !\n' "$target_project" > /dev/tty
+        fi
+    ) &
+    # 2. Le prompt affiche "⏳ <projet cible>" tant que ce PID tourne (cf. _prompt_gcp dans ~/.bashrc)
+    _GCP_SWITCH_PID=$!
+    _GCP_SWITCH_TARGET="$target_project"
+    disown
+
+    echo "Switched to $env_name project: $target_project (in background)"
+}
+
+# Vos alias deviennent de simples appels très lisibles !
+gcp-proj() {
+    [ -z "$1" ] && { echo "Usage: gcp-proj <project-id>"; return 1; }
+    _switch_project_async "$1" "$1"
+}
+
+gclprod() {
+    _switch_project_async ${PROJECT_ID_PROD} "PROD"
+}
+
+gclrec() {
+    _switch_project_async ${PROJECT_ID_REC} "REC"
+}
+gcljob() {
+    _ensure_gcloud && gcloud run jobs delete "$@"
+}
+gclserv() {
+    _ensure_gcloud && gcloud run services delete "$@"
+}
+
+# ============================================
+# Fonctions Docker (suite)
+# ============================================
+# Push d'une image Docker
+dockerpush()
+{
+    if [ -z "$1" ]; then
+        echo "Usage: docker push <nom-image>"
+        return 1
+    fi
+    VERSION=$(cat VERSION)
+    docker push $ARTIFACT_REGISTRY_URL/"$1":${VERSION}
+    docker push $ARTIFACT_REGISTRY_URL/"$1":latest
+}
+
+updatejob()
+{
+    if [ -z "$1" ]; then
+        echo "Usage: gcloud run jobs update <nom-jobs>"
+        return 1
+    fi
+    VERSION=$(cat VERSION)
+    gcloud run jobs update "$1" \
+        --region=europe-west9 \
+        --project=${PROJECT_ID_PROD} \
+        --image=$ARTIFACT_REGISTRY_URL/"$1":${VERSION} \
+        --update-env-vars="ENV=PROD"
+}
+
+# Fonction utilitaire pour générer le nom d'image automatiquement
+get_image_name() {
+    local dir_name=$(basename "$(pwd)")
+    # Remplace les underscores par des tirets
+    echo "${dir_name//_/-}"
+}
+
+# Build + Push combinés
+dkbp() {
+    local image_name
+    
+    if [ -z "$1" ]; then
+        # Auto-détection du nom d'image basé sur le répertoire courant
+        image_name=$(get_image_name)
+        echo "Auto-detected image name: $image_name"
+    else
+        image_name="$1"
+    fi
+    
+    local full_image="$ARTIFACT_REGISTRY_URL/$image_name:latest"
+    
+    echo "Building image: $image_name"
+    docker build -t "$full_image" . || {
+        echo "Build failed!"
+        return 1
+    }
+    
+    echo "Pushing image: $image_name"
+    docker push "$full_image" || {
+        echo "Push failed!"
+        return 1
+    }
+    
+    echo "Build and push completed successfully for: $image_name"
+}
+
+# Version avancée avec git push automatique
+gphp() {
+    local image_name
+    local branch="${2:-$(git branch --show-current)}"
+    
+    if [ -z "$1" ]; then
+        # Auto-détection du nom d'image
+        image_name=$(get_image_name)
+        echo "Auto-detected image name: $image_name"
+    else
+        image_name="$1"
+    fi
+    
+    echo "Current directory: $(pwd)"
+    echo "Detected image name: $image_name"
+    echo "Current branch: $branch"
+    
+    echo "Pushing branch '$branch' to git..."
+    git push origin "$branch" || {
+        echo "Git push failed!"
+        return 1
+    }
+    
+    echo "Starting Docker build and push for image: $image_name"
+    dkbp "$image_name"
+}
+
+deploy()
+{
+    if [ -z "$1" ]; then
+        echo "Usage: docker build <nom-image>"
+        echo "Usage: docker push <nom-image>"
+        echo "Usage: gcloud run jobs update <nom-jobs>"
+        return 1
+    fi
+    if [ -z "$2" ]; then
+        echo "Usage: docker build <path-dockerfile>"
+        return 1
+    fi
+    VERSION=$(cat VERSION)
+    
+    docker build --file "$2" -t $ARTIFACT_REGISTRY_URL/"$1":${VERSION} .
+    docker build --file "$2" -t $ARTIFACT_REGISTRY_URL/"$1":latest .
+    
+    docker push $ARTIFACT_REGISTRY_URL/"$1":${VERSION}
+    docker push $ARTIFACT_REGISTRY_URL/"$1":latest
+    
+    gcloud run jobs update "$1" \
+    --region=europe-west9 \
+    --project=${PROJECT_ID_PROD} \
+    --image=$ARTIFACT_REGISTRY_URL/"$1":${VERSION} \
+    --update-env-vars="ENV=PROD"
+}

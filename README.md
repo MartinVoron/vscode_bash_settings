@@ -1,285 +1,128 @@
 # VS Code Bash Settings 🛠️
 
-Ce dépôt contient l'ensemble des scripts de configuration, des alias et des réglages permettant d'intégrer et d'optimiser l'utilisation de **Bash** (via Git Bash, WSL ou Linux) au sein de **Visual Studio Code**.
+Dépôt de configuration personnelle : **Bash** (prompt, alias, fonctions, fzf, tmux) et **VS Code** (settings, raccourcis, extensions) pour Linux / WSL / Cloud Shell.
 
-L'objectif est d'obtenir un terminal intégré rapide, esthétique et hautement productif.
-
-🔗 Dépôt GitHub :
-https://github.com/MartinVoron/vscode_bash_settings
+🔗 https://github.com/MartinVoron/vscode_bash_settings
 
 ---
 
-## 🚀 Fonctionnalités principales
+## 📁 Structure
 
-- 💻 **Intégration transparente**
-  - Configuration automatique de Bash comme terminal par défaut dans VS Code.
-
-- 🎨 **Prompt personnalisé (PS1)**
-  - Affichage clair du dossier courant, de la branche Git active et du statut du dépôt en temps réel.
-
-- ⚡ **Alias de productivité**
-  - Raccourcis personnalisés pour les commandes Git et système les plus courantes.
-
-- ⚙️ **Settings VS Code**
-  - Fichier `settings.json` optimisé pour le rendu visuel, la police et les performances du terminal.
-
-- 🧩 **Installation automatique des extensions VS Code**
-  - Script permettant d’installer rapidement toutes les extensions recommandées pour l’environnement Bash et développement.
+```text
+.
+├── install.sh               # Installation complète (liens symboliques + fzf + extensions)
+├── install_extensions.sh    # Installation des extensions (liste interne, sans doublons)
+├── bash/
+│   ├── .bashrc              # Config principale (prompt, historique, chargement des autres fichiers)
+│   ├── .bash_aliases        # Alias Git, Docker, npm, GCP, Rust, C#...
+│   ├── .shell_functions     # Fonctions : gclprod, gclrec, gcljob, gclserv, dockerbuild, dkbp, deploy...
+│   ├── .fzf_bindings.bash   # Ctrl+R (historique) et Ctrl+T (fichiers) via fzf
+│   ├── .bash_logout
+│   ├── .profile
+│   └── tmux_top.sh          # Terminal "prompt en haut" via tmux
+└── vscode/
+    ├── settings.json        # Réglages utilisateur VS Code
+    ├── keybindings.json     # Raccourcis (Shift+Entrée dans le terminal)
+    ├── extensions.txt       # Extensions installées par install.sh
+    ├── dot-vscode-settings.json
+    └── google_data_cloud_tools/mcp_proxy.js
+```
 
 ---
 
-# 📦 Installation & Configuration
-
-## 1. Cloner le dépôt
-
-Ouvrez un terminal puis exécutez :
+## 🚀 Installation
 
 ```bash
 git clone https://github.com/MartinVoron/vscode_bash_settings.git
 cd vscode_bash_settings
-```
-
----
-
-## 2. Configuration de VS Code (`settings.json`)
-
-Pour que VS Code utilise Bash par défaut et applique le bon style visuel, vous devez ajouter ou fusionner les lignes suivantes dans votre fichier `settings.json` personnel.
-
-### 📌 Comment faire ?
-
-1. Ouvrez VS Code.
-2. Ouvrez la palette de commandes via le raccourci :
-   - `Ctrl + Shift + P`
-   - ou `Cmd + Shift + P` sur Mac.
-3. Tapez puis sélectionnez :
-   - `Preferences: Open User Settings (JSON)`
-4. Collez le bloc suivant :
-
-```json
-{
-    "terminal.integrated.defaultProfile.windows": "Git Bash",
-    "terminal.integrated.cursorStyle": "line",
-    "terminal.integrated.cursorBlinking": true,
-    "terminal.integrated.fontSize": 14,
-    "terminal.integrated.fontFamily": "'Fira Code', 'Cascadia Code', Consolas, monospace",
-    "terminal.integrated.gpuAcceleration": "on"
-}
-```
-
-> **Note :**
-> Ajustez la propriété du profil par défaut selon votre système d'exploitation :
->
-> - `"Git Bash"` pour Windows
-> - `"bash"` pour Linux/macOS
-
----
-
-## 3. Configuration du profil Bash (`.bashrc` / `.bash_profile`)
-
-Pour injecter les fonctionnalités de ce dépôt dans votre terminal, copiez le contenu du fichier de configuration Bash fourni ici (exemple : `.bashrc_custom`) et fusionnez-le avec votre fichier utilisateur local en exécutant cette commande :
-
-```bash
-cat .bashrc_custom >> ~/.bashrc
+bash install.sh
 source ~/.bashrc
 ```
 
----
+`install.sh` :
 
-## 4. Installation automatique des extensions VS Code
+- crée des **liens symboliques** depuis `bash/*` vers `~/` (`.bashrc`, `.bash_aliases`, `.shell_functions`, `.fzf_bindings.bash`, `.bash_logout`, `.profile`) ;
+- lie `vscode/settings.json` et `vscode/keybindings.json` vers `~/.config/Code/User/` ;
+- sauvegarde tout fichier existant en `*.bak-AAAAMMJJ-HHMMSS` avant de le remplacer ;
+- installe `fzf` (via `apt`) s'il est absent ;
+- installe les extensions listées dans `vscode/extensions.txt` si la commande `code` est disponible.
 
-Le dépôt contient un fichier permettant d’installer automatiquement les extensions VS Code recommandées.
+Modifier un fichier du dépôt modifie donc directement la config active : il suffit de `commit` / `push` pour la synchroniser.
 
-### ▶️ Lancer le script d’installation
-
-Depuis le dossier du projet, exécutez :
+### Extensions seules
 
 ```bash
 bash install_extensions.sh
 ```
 
-ou rendez le fichier exécutable puis lancez-le :
-
-```bash
-chmod +x install_extensions.sh
-./install_extensions.sh
-```
+Ce script ignore les extensions déjà installées. Il nécessite la commande `code` (sinon : *Ctrl+Shift+P* → `Shell Command: Install 'code' command in PATH`). Sous Google Cloud Shell, utilisez le panneau Extensions.
 
 ---
 
-### 📦 Que fait ce script ?
+## ⚙️ Réglages VS Code (`vscode/settings.json`)
 
-Le script :
+- **Terminal** : scrollback 20 000 lignes, sensibilité molette ×3, accélération GPU désactivée, restauration des sessions.
+- **Éditeur** : format on save, coloration des paires de parenthèses, sticky scroll, minimap désactivée.
+- **Fichiers** : sauvegarde auto au changement de focus, suppression des espaces en fin de ligne, saut de ligne final.
+- **Git** : autofetch, sync sans confirmation, smart commit.
+- **Recherche** : exclut `node_modules` et `target`.
 
-- installe automatiquement les extensions VS Code nécessaires,
-- configure un environnement Bash plus confortable,
-- ajoute les outils utiles pour Git, Docker, JSON, YAML, Shell Script et développement web.
-
----
-
-### ⚠️ Prérequis pour le script
-
-Avant de lancer le fichier :
-
-- VS Code doit être installé,
-- la commande `code` doit être disponible dans le terminal.
+**Raccourci** : `Shift+Entrée` dans le terminal envoie `Échap + Entrée` (retour à la ligne sans exécuter).
 
 ---
 
-### 🔧 Activer la commande `code` dans le terminal
+## ⚡ Alias principaux (`bash/.bash_aliases`)
 
-Si la commande `code` n’est pas reconnue :
-
-1. Ouvrez VS Code.
-2. Ouvrez la palette de commandes :
-   - `Ctrl + Shift + P`
-3. Tapez :
-
-```text
-Shell Command: Install 'code' command in PATH
-```
-
-4. Redémarrez votre terminal.
-
----
-
-# 📖 Guide d'utilisation détaillé des fichiers
-
-Ce dépôt sépare :
-
-- la configuration de l'éditeur de texte (**VS Code**)
-- de celle de votre interpréteur de commandes (**Bash**)
-
-Voici comment ces fichiers fonctionnent et comment les exploiter au quotidien.
-
----
-
-# 1. Le fichier de configuration de l'éditeur (`settings.json`)
-
-Ce fichier applique les règles visuelles et comportementales directement dans l'interface de VS Code.
-
-## ⚙️ Comportement automatique
-
-Dès que vous ouvrez un nouveau terminal dans VS Code :
-
-- `Ctrl + ù`
-- ou `Ctrl + \``
-
-les réglages s'activent immédiatement :
-
-- la police se charge,
-- le curseur clignote sous forme de ligne,
-- l'accélération graphique GPU est activée afin d'éviter les latences.
-
-## 🎨 Personnalisation
-
-Vous pouvez modifier la valeur de :
-
-```json
-"terminal.integrated.fontSize"
-```
-
-afin d'adapter la taille du texte à la résolution de votre écran.
-
----
-
-# 2. Le script de configuration du terminal (`.bashrc` / `.bash_custom`)
-
-Ce script s'exécute silencieusement en arrière-plan à chaque ouverture d'un nouvel onglet de terminal.
-
-C'est lui qui injecte :
-
-- vos préférences,
-- vos couleurs,
-- vos raccourcis,
-- et vos personnalisations Bash.
-
----
-
-## 🔄 Prise en compte des modifications
-
-Si vous ajoutez une règle dans ce fichier, le changement ne sera pas visible immédiatement dans les onglets déjà ouverts.
-
-Pour forcer votre terminal actuel à relire le fichier sans avoir à le fermer puis le rouvrir :
-
-```bash
-source ~/.bashrc
-```
-
----
-
-## ✍️ Ajouter vos propres alias
-
-Vous pouvez ouvrir votre configuration Bash directement avec VS Code :
-
-```bash
-code ~/.bashrc
-```
-
-Ajoutez ensuite vos raccourcis personnalisés à la fin du document en respectant exactement cette syntaxe :
-
-```bash
-alias monraccourci='ma commande longue ou complexe'
-```
-
-> ⚠️ Important :
-> Ne mettez aucun espace autour du signe `=`.
-
----
-
-# 🎨 Personnalisation du Prompt (Git Status)
-
-Le script modifie votre invite de commande (`PS1`) afin d'afficher dynamiquement des informations importantes lorsque vous travaillez dans un dépôt Git.
-
-## Exemple d'affichage
-
-```bash
-[User@Machine] ~/MonProjet (main *)
-$
-```
-
-### Signification
-
-- `main`
-  - Nom de la branche Git actuellement utilisée.
-
-- `*`
-  - Indique la présence de modifications non enregistrées ou de fichiers non suivis (`modified` / `untracked`).
-
----
-
-# ⚡ Liste des alias de productivité inclus
-
-| Alias | Commande équivalente | Description |
+| Alias | Commande | Description |
 |---|---|---|
-| `ll` | `ls -la --color=auto` | Liste détaillée de tous les fichiers, y compris les fichiers cachés. |
-| `gs` | `git status` | Vérification rapide de l'état du dépôt Git actuel. |
-| `ga` | `git add .` | Ajoute toutes les modifications locales à l'index Git. |
-| `gc` | `git commit -m` | Raccourci pour créer un commit. Exemple : `gc "Mon message"` |
-| `gp` | `git push` | Envoie les commits locaux vers le dépôt distant. |
-| `clear` | `cls` / `clear` | Nettoie complètement l'écran du terminal. |
+| `ll` / `la` / `l` | `ls -alF` / `ls -A` / `ls -CF` | Listings |
+| `cl` | `clear` | Nettoyer l'écran |
+| `gs` | `git status` | État du dépôt |
+| `gph` / `gpl` | `git push` / `git pull` | Push / pull |
+| `gcpu` | `git push --set-upstream origin <branche>` | Premier push d'une branche |
+| `gf` / `gfp` | `git fetch` / `fetch && pull` | Récupération |
+| `gc` | `git z commit` | Commit via git-z |
+| `gca` | `git commit --amend --no-edit` | Amender le dernier commit |
+| `gbr` / `gck` / `gst` | `git branch` / `checkout` / `stash` | Branches et stash |
+| `gres` / `glast` | `git reset HEAD~1` / `git log -1 HEAD` | Annuler / voir le dernier commit |
+| `d` / `dc` / `dps` | `docker` / `docker-compose` / `docker ps` | Docker |
+| `ni` / `nrun` | `npm install` / `npm run` | npm |
+| `c` / `cr` / `crq` / `ck` / `ct` / `cbr` | `cargo ...` | Rust |
+| `dn` | `dotnet` | C# |
+| `gcl` / `gauth` / `gcp-instances` | `gcloud ...` | GCP |
+| `reload` / `bashrc` | `source ~/.bashrc` / édition | Gérer la config Bash |
+
+Fonctions utiles (`bash/.shell_functions`, `bash/.bash_aliases`) : `gclprod`, `gclrec`, `gcljob`, `gclserv` (changement de projet GCP), `dockerbuild`, `dockerpush`, `dkbp`, `updatejob`, `gphp`, `deploy`, `bakup` (branche de sauvegarde avant rebase).
 
 ---
 
-# 🛠️ Prérequis techniques
+## 🔍 fzf
 
-Pour profiter pleinement de cette configuration, assurez-vous d'avoir installé :
-
-- ✅ Visual Studio Code (dernière version stable)
-- ✅ Git (incluant Git Bash sous Windows)
-- ✅ Une police moderne supportant les ligatures :
-  - Fira Code
-  - JetBrains Mono
-  - Cascadia Code
+- `Ctrl+R` : recherche floue dans l'historique
+- `Ctrl+T` : recherche de fichiers
 
 ---
 
-# 📄 Licence
+## 🖥️ tmux : prompt en haut
 
-Ce projet est mis à disposition sous licence libre.
+```bash
+bash/tmux_top.sh
+```
 
-Vous êtes encouragé à :
+Crée (ou rattache) la session `top` : une ligne de saisie fixe en haut, les résultats dans le panneau du dessous.
 
-- le cloner,
-- le modifier,
-- y ajouter vos propres alias,
-- et le partager afin de l'adapter à vos besoins et flux de travail personnels.
+---
+
+## 🛠️ Prérequis
+
+- Linux / WSL / Git Bash, Git
+- VS Code (commande `code` dans le PATH pour les extensions)
+- `fzf` (installé par `install.sh`), `tmux` (pour `tmux_top.sh`)
+- Optionnel : `gcloud`, Docker, `git-z`
+- Police à ligatures conseillée : Fira Code, JetBrains Mono ou Cascadia Code
+
+---
+
+## 📄 Licence
+
+Libre : clonez, modifiez et adaptez à vos besoins.
